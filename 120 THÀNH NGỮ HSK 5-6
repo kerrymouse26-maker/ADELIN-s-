@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flashcards 120 Thành ngữ HSK 5-6</title>
+    <style>
+        :root {
+            --primary-color: #2c3e50;
+            --accent-color: #e74c3c;
+            --bg-color: #f4f7f6;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin: 0;
+            padding: 20px;
+        }
+        h1 { color: var(--primary-color); text-align: center; font-size: 1.5rem; }
+        
+        /* Container cho Flashcard */
+        .card-container {
+            perspective: 1000px;
+            width: 90vw;
+            max-width: 400px;
+            height: 250px;
+            margin: 20px 0;
+            cursor: pointer;
+        }
+        .card {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.6s;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            border-radius: 15px;
+        }
+        .card.is-flipped { transform: rotateY(180deg); }
+        
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            border-radius: 15px;
+            padding: 20px;
+            box-sizing: border-box;
+            text-align: center;
+        }
+        .card-front { background: white; color: var(--primary-color); }
+        .card-back { background: #34495e; color: white; transform: rotateY(180deg); }
+
+        .chinese { font-size: 2.5rem; font-weight: bold; margin-bottom: 10px; }
+        .pinyin { font-size: 1.2rem; color: #7f8c8d; }
+        .meaning { font-size: 1.4rem; }
+
+        /* Nút điều hướng */
+        .controls { display: flex; gap: 20px; margin-top: 10px; }
+        button {
+            padding: 12px 25px;
+            font-size: 1rem;
+            border: none;
+            border-radius: 25px;
+            background: var(--primary-color);
+            color: white;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+        button:active { transform: scale(0.95); }
+        .counter { margin-top: 15px; color: #7f8c8d; }
+
+        /* Mobile Adjustments */
+        @media (max-width: 480px) {
+            .chinese { font-size: 2rem; }
+            .card-container { height: 220px; }
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Học 120 Thành ngữ HSK 5-6</h1>
+
+    <div class="card-container" onclick="flipCard()">
+        <div class="card" id="card">
+            <div class="card-face card-front">
+                <div class="chinese" id="front-text">加载中...</div>
+                <div class="pinyin" id="pinyin-text">pīnyīn</div>
+            </div>
+            <div class="card-face card-back">
+                <div class="meaning" id="back-text">Nghĩa tiếng Việt</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="controls">
+        <button onclick="prevCard()">Trước</button>
+        <button onclick="nextCard()">Tiếp theo</button>
+    </div>
+
+    <div class="counter" id="counter">1 / 120</div>
+
+    <script>
+        const idioms = [
+            { c: "爱不释手", p: "àibùshìshǒu", m: "Yêu thích không rời tay" },
+            { c: "安居乐业", p: "ānjū-lèyè", m: "An cư lạc nghiệp" },
+            { c: "拔苗助长", p: "bámiáo-zhùzhǎng", m: "Dục tốc bất đạt" },
+            { c: "半途而废", p: "bàntú érfèi", m: "Bỏ cuộc giữa chừng" },
+            { c: "饱经沧桑", p: "bǎojīng-cāngsāng", m: "Dạn dày sương gió, thăng trầm" },
+            { c: "波涛汹涌", p: "bōtāo xiōngyǒng", m: "Sóng cuộn trào dâng" },
+            { c: "博大精深", p: "bódà-jīngshēn", m: "Sâu rộng và tinh túy" },
+            { c: "不可思议", p: "bùkě-sīyì", m: "Không thể tưởng tượng nổi" },
+            { c: "不相上下", p: "bùxiāng-shàngxià", m: "Ngang tài ngang sức" },
+            { c: "不屑一顾", p: "búxiè-yígù", m: "Không thèm nhìn tới, coi thường" },
+            { c: "不言而喻", p: "bùyán éryù", m: "Hiển nhiên, không nói cũng hiểu" },
+            { c: "不择手段", p: "bùzé-shǒuduàn", m: "Bất chấp thủ đoạn" },
+            { c: "层出不穷", p: "céngchū-bùqióng", m: "Xuất hiện liên tục không ngớt" },
+            { c: "称心如意", p: "chènxīn-rúyì", m: "Vừa ý, như ý nguyện" },
+            { c: "川流不息", p: "chuānliú-bùxī", m: "Đi lại nườm nượp không dứt" },
+            { c: "从容不迫", p: "cóngróng-búpò", m: "Ung dung tự tại" },
+            { c: "得不偿失", p: "débùchángshī", m: "Lợi bất cập hại" },
+            { c: "得天独厚", p: "détiān-dúhòu", m: "Được trời phú cho ưu thế" },
+            { c: "丢三落四", p: "diūsān-làsì", m: "Hay quên, vứt đồ lung tung" },
+            { c: "东张西望", p: "dōngzhāng-xīwàng", m: "Nhìn đông ngó tây" },
+            { c: "断断续续", p: "duànduàn-xùxù", m: "Ngắt quãng, lúc có lúc không" },
+            { c: "飞禽走兽", p: "fēiqín-zǒushòu", m: "Chim muông cầm thú" },
+            { c: "风土人情", p: "fēngtǔ-rénqíng", m: "Phong tục tập quán địa phương" },
+            { c: "各抒己见", p: "gèshūjǐjiàn", m: "Mỗi người đưa ra ý kiến riêng" },
+            { c: "根深蒂固", p: "gēnshēn-dìgù", m: "Ăn sâu bám rễ" },
+            { c: "供不应求", p: "gōngbùyìngqiú", m: "Cung không đủ cầu" },
+            { c: "归根结底", p: "guīgēn-jiédǐ", m: "Quy cho cùng" },
+            { c: "后顾之忧", p: "hòugùzhīyōu", m: "Mối lo sau này" },
+            { c: "画蛇添足", p: "huàshé-tiānzú", m: "Vẽ rắn thêm chân" },
+            { c: "恍然大悟", p: "huǎngrán-dàwù", m: "Bừng tỉnh đại ngộ" },
+            { c: "急功近利", p: "jígōng-jìnlì", m: "Ham lợi trước mắt" },
+            { c: "急于求成", p: "jíyú-qiúchéng", m: "Nóng vội muốn thành công" },
+            { c: "继往开来", p: "jìwǎng-kāilái", m: "Kế thừa quá khứ, mở tương lai" },
+            { c: "家喻户晓", p: "jiāyù-hùxiǎo", m: "Nhà nhà đều biết" },
+            { c: "见多识广", p: "jiànduō-shíguǎng", m: "Kiến thức sâu rộng" },
+            { c: "见义勇为", p: "jiànyì-yǒngwéi", m: "Thấy việc nghĩa hăng hái làm" },
+            { c: "竭尽全力", p: "jiéjìn-quánlì", m: "Dốc toàn lực" },
+            { c: "津津有味", p: "jīnjīn-yǒuwèi", m: "Hăng say, ngon lành" },
+            { c: "锦绣前程", p: "jǐnxiù-qiánchéng", m: "Tiền đồ gấm vóc" },
+            { c: "兢兢业业", p: "jīngjīng-yèyè", m: "Cần mẫn, tận tụy" },
+            { c: "精打细算", p: "jīngdǎ-xìsuàn", m: "Tính toán tỉ mỉ" },
+            { c: "精益求精", p: "jīngyìqiújīng", m: "Đã tốt còn muốn tốt hơn" },
+            { c: "举世闻名", p: "jǔshì-wénmíng", m: "Nổi tiếng khắp thế giới" },
+            { c: "举世瞩目", p: "jǔshì-zhǔmù", m: "Cả thế giới chú ý" },
+            { c: "举足轻重", p: "jǔzú-qīngzhòng", m: "Giữ vai trò then chốt" },
+            { c: "聚精会神", p: "jùjīng-huìshén", m: "Tập trung tinh thần" },
+            { c: "刻不容缓", p: "kèbùrónghuǎn", m: "Cấp bách, không trì hoãn" },
+            { c: "空前绝后", p: "kōngqián-juéhòu", m: "Vô tiền khoáng hậu" },
+            { c: "苦尽甘来", p: "kǔjìn-gānlái", m: "Khổ tận cam lai" },
+            { c: "理所当然", p: "lǐsuǒdāngrán", m: "Lẽ dĩ nhiên" },
+            { c: "理直气壮", p: "lǐzhí-qìzhuàng", m: "Tự tin vì đúng" },
+            { c: "力所能及", p: "lìsuǒnéngjí", m: "Trong khả năng cho phép" },
+            { c: "络绎不绝", p: "luòyì bùjué", m: "Qua lại liên tục không dứt" },
+            { c: "名副其实", p: "míngfùqíshí", m: "Danh xứng với thực" },
+            { c: "莫名其妙", p: "mòmíng-qímiào", m: "Khó hiểu, kỳ lạ" },
+            { c: "难能可贵", p: "nánnéng-kěguì", m: "Đáng quý, hiếm có" },
+            { c: "迫不及待", p: "pòbùjídài", m: "Vội vã, không thể chờ" },
+            { c: "齐心协力", p: "qíxīn-xiélì", m: "Đồng tâm hiệp lực" },
+            { c: "岂有此理", p: "qǐyǒu-cǐlǐ", m: "Vô lý, lẽ nào lại thế" },
+            { c: "迄今为止", p: "qìjīn-wéizhǐ", m: "Cho đến nay" },
+            { c: "恰到好处", p: "qiàdào-hǎochù", m: "Vừa vặn, đúng lúc" },
+            { c: "千方百计", p: "qiānfāng-bǎijì", m: "Trăm phương ngàn kế" },
+            { c: "潜移默化", p: "qiányí-mòhuà", m: "Ngấm dần, ảnh hưởng âm thầm" },
+            { c: "锲而不舍", p: "qiè'érbùshě", m: "Kiên trì không bỏ cuộc" },
+            { c: "轻 mà易举", p: "qīng'éryìjǔ", m: "Dễ như trở bàn tay" },
+            { c: "全力以赴", p: "quánlìyǐfù", m: "Dốc toàn lực" },
+            { c: "热泪盈眶", p: "rèlèi-yíngkuàng", m: "Nước mắt lưng tròng" },
+            { c: "任重道远", p: "rènzhòng-dàoyuǎn", m: "Gánh nặng đường xa" },
+            { c: "日新月异", p: "rìxīn-yuèyì", m: "Đổi mới từng ngày" },
+            { c: "深情厚谊", p: "shēnqíng-hòuyì", m: "Tình thâm nghĩa dày" },
+            { c: "实事求是", p: "shíshì-qiúshì", m: "Thực sự cầu thị" },
+            { c: "肆无忌惮", p: "sìwújìdàn", m: "Ngang ngược, không kiêng nể" },
+            { c: "滔滔不绝", p: "tāotāo-bùjué", m: "Thao thao bất tuyệt" },
+            { c: "讨价还价", p: "tǎojià-huánjià", m: "Mặc cả, trả giá" },
+            { c: "天伦之乐", p: "tiānlúnzhīlè", m: "Vui sum họp gia đình" },
+            { c: "统筹兼顾", p: "tǒngchóu-jiāngù", m: "Thống nhất kế hoạch" },
+            { c: "微不足道", p: "wēibùzúdào", m: "Nhỏ bé không đáng kể" },
+            { c: "无动于衷", p: "wúdòngyúzhōng", m: "Thờ ơ, không động lòng" },
+            { c: "无精打采", p: "wújīng-dǎcǎi", m: "Ủ rũ, uể oải" },
+            { c: "无可奉告", p: "wúkěfènggào", m: "Không có gì để thông báo" },
+            { c: "无可奈何", p: "wúkěnàihé", m: "Không còn cách nào khác" },
+            { c: "无理取闹", p: "wúli-qǔnào", m: "Gây sự vô lý" },
+            { c: "无能为力", p: "wúnéng-wéilì", m: "Bất lực" },
+            { c: "无穷无尽", p: "wúqióng-wújìn", m: "Vô cùng vô tận" },
+            { c: "无微不至", p: "wúwēibúzhì", m: "Chu đáo tận cùng" },
+            { c: "无忧无虑", p: "wúyōu-wúlü", m: "Vô tư lự, không lo nghĩ" },
+            { c: "物美价廉", p: "wùměi-jiàlián", m: "Hàng tốt giá rẻ" },
+            { c: "喜闻乐见", p: "xǐwén-lèjiàn", m: "Được mọi người ưa thích" },
+            { c: "相辅相成", p: "xiāngfǔ-xiāngchéng", m: "Hỗ trợ lẫn nhau" },
+            { c: "想方设法", p: "xiǎngfāngshèfǎ", m: "Tìm đủ mọi cách" },
+            { c: "小心翼翼", p: "xiǎoxīn-yìyì", m: "Cẩn thận từng li" },
+            { c: "欣欣向荣", p: "xīnxīn-xiàngróng", m: "Phát triển hưng thịnh" },
+            { c: "新陈代谢", p: "xīnchén-dàixiè", m: "Cái mới thay cái cũ" },
+            { c: "兴高采烈", p: "xìnggāo-cǎiliè", m: "Vui mừng hớn hở" },
+            { c: "兴致勃勃", p: "xìngzhì-bóbó", m: "Hứng thú dạt dào" },
+            { c: "悬崖峭壁", p: "xuányá-qiàobì", m: "Vách đá dựng đứng" },
+            { c: "雪上加霜", p: "xuěshàng-jiāshuāng", m: "Họa vô đơn chí" },
+            { c: "循序渐进", p: "xúnxù-jiànjìn", m: "Làm việc theo trình tự" },
+            { c: "咬牙切齿", p: "yǎoyá-qièchǐ", m: "Nghiến răng nghiến lợi" },
+            { c: "一帆风顺", p: "yìfān-fēngshùn", m: "Thuận buồm xuôi gió" },
+            { c: "一举两得", p: "yìjǔ-liǎngdé", m: "Một công đôi việc" },
+            { c: "一目了然", p: "yímù-liǎorán", m: "Nhìn qua là hiểu ngay" },
+            { c: "一如既往", p: "yìrú-jìwǎng", m: "Vẫn như trước đây" },
+            { c: "一丝不苟", p: "yìsī-bùgǒu", m: "Tỉ mỉ, không sai sót" },
+            { c: "优胜劣汰", p: "yōushèng-liètài", m: "Đào thái tự nhiên" },
+            { c: "有条不紊", p: "yǒutiáo-bùwěn", m: "Có trật tự, bài bản" },
+            { c: "与日俱增", p: "yǔrì-jùzēng", m: "Ngày càng tăng thêm" },
+            { c: "再接再厉", p: "zàijiē-zàili", m: "Tiếp tục cố gắng" },
+            { c: "斩钉截铁", p: "zhǎndīng-jiétiě", m: "Dứt khoát" },
+            { c: "朝气蓬勃", p: "zhāoqì-péngbó", m: "Tràn đầy sức sống" },
+            { c: "争先恐后", p: "zhēngxiān-kǒnghòu", m: "Tranh nhau làm trước" },
+            { c: "知足常乐", p: "zhīzúchánglè", m: "Biết đủ thường vui" },
+            { c: "众所周知", p: "zhòngsuǒzhōuzhī", m: "Ai ai cũng biết" },
+            { c: "自力更生", p: "zìlì-gēngshēng", m: "Tự lực cánh sinh" },
+            { c: "总而言之", p: "zǒng'éryánzhī", m: "Tóm lại là" },
+            { c: "胸有成竹", p: "xiōngyǒu-chéngzhú", m: "Đã có dự tính trước" },
+            { c: "琳琅满目", p: "línláng-mǎnmù", m: "Đồ đạc đẹp mắt" },
+            { c: "精诚所至", p: "jīngchéng-suǒzhì", m: "Lòng thành cảm động trời" },
+            { c: "坚持不懈", p: "jiānchí-búxiè", m: "Kiên trì không nghỉ" }
+        ];
+
+        let currentIndex = 0;
+
+        function updateCard() {
+            const card = document.getElementById('card');
+            card.classList.remove('is-flipped');
+            
+            setTimeout(() => {
+                document.getElementById('front-text').innerText = idioms[currentIndex].c;
+                document.getElementById('pinyin-text').innerText = idioms[currentIndex].p;
+                document.getElementById('back-text').innerText = idioms[currentIndex].m;
+                document.getElementById('counter').innerText = `${currentIndex + 1} / ${idioms.length}`;
+            }, 150);
+        }
+
+        function flipCard() {
+            document.getElementById('card').classList.toggle('is-flipped');
+        }
+
+        function nextCard() {
+            currentIndex = (currentIndex + 1) % idioms.length;
+            updateCard();
+        }
+
+        function prevCard() {
+            currentIndex = (currentIndex - 1 + idioms.length) % idioms.length;
+            updateCard();
+        }
+
+        // Khởi tạo card đầu tiên
+        updateCard();
+    </script>
+</body>
+</html>
